@@ -22,5 +22,7 @@ No abrir un *issue* público con el detalle. Se acusará recibo dentro de 7 día
 - Los datos procesados se publican como Release con huella SHA-256 registrada en
   `parametros/datos_release.json`; el despliegue verifica esa huella antes de publicar.
 - Cada despliegue se prueba primero en una versión de vista previa y pasa a producción solo con aprobación
-  manual. La clave de Cloudflare vive como secreto de GitHub y solo permite editar Workers.
+  manual. La excepción es la actualización semanal que solo cambia la referencia a los datos: se fusiona y
+  se activa sola si pasa los controles obligatorios y la prueba de la vista previa, y vuelve a pedir
+  aprobación si los archivos de datos bajan más de 1 %. La clave de Cloudflare vive como secreto de GitHub y solo permite editar Workers.
 - Una prueba diaria verifica que el servicio público responda correctamente.

@@ -1,4 +1,4 @@
-# Despliegue continuo: versión de vista previa probada y paso a producción con aprobación manual.
+# Despliegue continuo: versión de vista previa probada y paso a producción; con aprobación manual salvo la actualización semanal que solo cambia datos.
 name: Despliegue
 
 on:
@@ -29,6 +29,7 @@ jobs:
     timeout-minutes: 20
     outputs:
       version: ${{ steps.subir.outputs.version }}
+      solo_datos: ${{ steps.tipo.outputs.solo_datos }}
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
@@ -43,6 +44,22 @@ jobs:
         with:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
           persist-credentials: false
+          fetch-depth: 2
+      - name: Identificar si el cambio es solo la actualización semanal de datos
+        id: tipo
+        env:
+          EVENTO: ${{ github.event_name }}
+          MENSAJE: ${{ github.event.workflow_run.head_commit.message }}
+        run: |
+          solo_datos=false
+          cambiados=$(git diff --name-only HEAD~1 HEAD)
+          echo "Archivos cambiados:"; echo "$cambiados"
+          otros=$(echo "$cambiados" | grep -vE '^(parametros/datos_release\.json|parametros/mapas2_dga\.json|servidor/test/muestra/.*)$' || true)
+          if [ "$EVENTO" = "workflow_run" ] && [ -z "$otros" ] && [[ "$MENSAJE" == "Actualizar los datos de Mapas DGA al "* ]]; then
+            solo_datos=true
+          fi
+          echo "Solo datos: $solo_datos"
+          echo "solo_datos=$solo_datos" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
@@ -66,6 +83,17 @@ jobs:
       - name: Instalar dependencias
         working-directory: servidor
         run: npm ci
+      - name: Crear el Worker si todavía no existe
+        working-directory: servidor
+        run: |
+          nombre=$(grep -oP '"name":\s*"\K[^"]+' wrangler.jsonc)
+          estado=$(curl -s -o /dev/null -w "%{http_code}" -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts/$nombre/settings")
+          if [ "$estado" = "404" ]; then
+            echo "El Worker $nombre no existe: se crea con una página de servicio en preparación"
+            npx wrangler deploy --config inicial/wrangler.jsonc
+          else
+            echo "El Worker $nombre ya existe (HTTP $estado)"
+          fi
       - name: Subir versión sin activarla
         id: subir
         working-directory: servidor
@@ -90,7 +118,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment:
-      name: produccion
+      name: ${{ needs.vista_previa.outputs.solo_datos == 'true' && 'produccion-datos' || 'produccion' }}
       url: https://mcp-dga-mapas2.mcp-hidro-chile.workers.dev
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
