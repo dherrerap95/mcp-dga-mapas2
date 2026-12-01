@@ -1,4 +1,4 @@
-# Actualización semanal: descarga Mapas DGA, corrige y convierte, publica un Release y abre un PR con el reporte.
+# Actualización semanal: descarga Mapas DGA, corrige y convierte, publica un Release y abre un PR con el reporte que se fusiona solo si los controles pasan.
 name: Actualización semanal
 
 on:
@@ -47,6 +47,7 @@ jobs:
           echo "$huella  ../anterior/$archivo" | sha256sum --check --strict
           unzip -q "../anterior/$archivo" -d ../anterior
           echo "HUELLA_ANTERIOR=$huella" >> "$GITHUB_ENV"
+          echo "ARCHIVOS_ANTERIOR=$(jq -r .archivos parametros/datos_release.json)" >> "$GITHUB_ENV"
           echo "FECHA_ANTERIOR=$(jq -r .fecha_descarga parametros/mapas2_dga.json)" >> "$GITHUB_ENV"
       - name: Descargar Mapas DGA
         run: python preparacion/descargar_mapas2.py
@@ -82,6 +83,15 @@ jobs:
           git push origin "$rama"
           gh pr create --repo "$GITHUB_REPOSITORY" --base main --head "$rama" \
             --title "Actualizar los datos de Mapas DGA al $FECHA" --body-file ../reporte.md
+          archivos=$(jq -r .archivos parametros/datos_release.json)
+          if [ "$archivos" -lt $(( ARCHIVOS_ANTERIOR * 99 / 100 )) ]; then
+            echo "::warning::Los archivos bajan de $ARCHIVOS_ANTERIOR a $archivos (más de 1 %): el PR queda para revisión manual"
+            gh pr edit "$rama" --repo "$GITHUB_REPOSITORY" --title "Revisar los datos de Mapas DGA al $FECHA"
+            gh pr comment "$rama" --repo "$GITHUB_REPOSITORY" --body "Los archivos de datos bajan de $ARCHIVOS_ANTERIOR a $archivos (más de 1 %). Este PR no se fusiona solo: revisar antes de fusionar y aprobar el despliegue."
+          else
+            gh pr merge "$rama" --repo "$GITHUB_REPOSITORY" --auto --squash --delete-branch
+            echo "PR con fusión automática: se fusiona cuando pasen los controles obligatorios y se despliega sin aprobación manual." >> "$GITHUB_STEP_SUMMARY"
+          fi
       - name: Sin cambios en los datos
         if: env.HUELLA == env.HUELLA_ANTERIOR
         run: echo "Los datos descargados el $FECHA son iguales a la versión anterior; no se publica nada." >> "$GITHUB_STEP_SUMMARY"

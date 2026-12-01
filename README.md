@@ -89,7 +89,8 @@ flowchart LR
 ## Calidad y seguridad
 
 Cada cambio pasa por pruebas automáticas y análisis de seguridad antes de publicarse, se prueba en una
-versión de vista previa y llega a producción solo con aprobación manual. El servicio se verifica a diario.
+versión de vista previa y llega a producción solo con aprobación manual. La única excepción es la
+actualización semanal de datos, que se activa sola si pasa todas las pruebas. El servicio se verifica a diario.
 El detalle y la forma de reportar vulnerabilidades están en [SECURITY.md](SECURITY.md).
 
 ## Fuente y cita
