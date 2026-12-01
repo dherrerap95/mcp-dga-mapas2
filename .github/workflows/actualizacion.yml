@@ -46,13 +46,14 @@ jobs:
           gh release download "$etiqueta" --repo "$GITHUB_REPOSITORY" --pattern "$archivo" --dir ../anterior
           echo "$huella  ../anterior/$archivo" | sha256sum --check --strict
           unzip -q "../anterior/$archivo" -d ../anterior
-          echo "HUELLA_ANTERIOR=$huella" >> "$GITHUB_ENV"
           echo "ARCHIVOS_ANTERIOR=$(jq -r .archivos parametros/datos_release.json)" >> "$GITHUB_ENV"
           echo "FECHA_ANTERIOR=$(jq -r .fecha_descarga parametros/mapas2_dga.json)" >> "$GITHUB_ENV"
       - name: Descargar Mapas DGA
         run: python preparacion/descargar_mapas2.py
       - name: Leer, corregir, convertir y validar
         run: python preparacion/preparar_todo.py
+      - name: Comparar con la versión anterior sin la fecha de descarga
+        run: python preparacion/comparar_datos.py ../anterior/mapas2 datos/procesados/mapas2 --entorno "$GITHUB_ENV" | tee ../comparacion.txt
       - name: Empaquetar los datos
         run: |
           python preparacion/empaquetar_datos.py
@@ -61,9 +62,10 @@ jobs:
       - name: Armar el reporte
         run: |
           python preparacion/reporte_semanal.py --anterior ../anterior/mapas2 --desde "$FECHA_ANTERIOR" --salida ../reporte.md
+          { echo; echo "## Archivos que cambian (sin contar la fecha de descarga)"; echo; echo '```'; cat ../comparacion.txt; echo '```'; } >> ../reporte.md
           cat ../reporte.md >> "$GITHUB_STEP_SUMMARY"
       - name: Publicar el Release y abrir el PR
-        if: env.HUELLA != env.HUELLA_ANTERIOR
+        if: env.CAMBIOS != '0'
         run: |
           etiqueta=$(jq -r .etiqueta parametros/datos_release.json)
           archivo=$(jq -r .archivo parametros/datos_release.json)
@@ -93,5 +95,5 @@ jobs:
             echo "PR con fusión automática: se fusiona cuando pasen los controles obligatorios y se despliega sin aprobación manual." >> "$GITHUB_STEP_SUMMARY"
           fi
       - name: Sin cambios en los datos
-        if: env.HUELLA == env.HUELLA_ANTERIOR
-        run: echo "Los datos descargados el $FECHA son iguales a la versión anterior; no se publica nada." >> "$GITHUB_STEP_SUMMARY"
+        if: env.CAMBIOS == '0'
+        run: echo "Los datos descargados el $FECHA son iguales a la versión anterior (sin contar la fecha de descarga); no se publica nada." >> "$GITHUB_STEP_SUMMARY"
