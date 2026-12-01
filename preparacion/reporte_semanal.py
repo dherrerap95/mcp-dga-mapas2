@@ -123,7 +123,7 @@ def main():
         lineas += noticias(par["noticias"], desde)
     except (OSError, ET.ParseError) as e:
         lineas.append(f"No se pudo leer el canal de noticias de la DGA ({e}).")
-    lineas += ["", "## Revisión", "", "Al fusionar este cambio, el despliegue prueba los datos nuevos en una vista previa y espera aprobación para pasar a producción."]
+    lineas += ["", "## Revisión", "", "Este PR se fusiona solo cuando pasan los controles obligatorios; el despliegue prueba los datos en una vista previa y, si la prueba pasa, los activa en producción sin aprobación manual. Si los archivos de datos bajan más de 1 %, el PR cambia de título, queda para revisión y el despliegue espera aprobación."]
     a.salida.write_text("\n".join(lineas) + "\n", encoding="utf-8")
     print("\n".join(lineas))
 
