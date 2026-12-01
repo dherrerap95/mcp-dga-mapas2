@@ -70,7 +70,18 @@ def gms_a_decimal(texto):
     return -(g + m / 60 + s / 3600), sesenta
 
 
-# Convierte texto a número con redondeo correcto e igual en toda versión de pandas; lo que no es número queda como faltante.
+# Redondea a 15 cifras significativas para quitar el ruido de redondeo binario con que la fuente exporta algunos valores.
+def cifras_significativas(x, cifras=15):
+    x = np.asarray(x, dtype="float64")
+    r = x.copy()
+    m = np.isfinite(x) & (x != 0)
+    exponente = cifras - 1 - np.floor(np.log10(np.abs(x[m])))
+    escala = np.power(10.0, exponente)
+    r[m] = np.round(x[m] * escala) / escala
+    return r
+
+
+# Convierte texto a número igual en toda versión de pandas, sin el ruido de redondeo de la fuente; lo que no es número queda como faltante.
 def a_numero(texto):
     t = texto.astype(object).where(texto.notna(), "").map(lambda x: str(x).strip())
     ok = pd.to_numeric(t, errors="coerce").notna().to_numpy()
@@ -80,7 +91,7 @@ def a_numero(texto):
         valores[ok] = validos.astype(str).astype("float64")
     except ValueError:
         valores[ok] = [float(x) for x in validos]
-    return pd.Series(valores, index=texto.index)
+    return pd.Series(cifras_significativas(valores), index=texto.index)
 
 
 # Convierte fechas dd/mm/aaaa o dd-mm-aaaa a fechas de pandas.
