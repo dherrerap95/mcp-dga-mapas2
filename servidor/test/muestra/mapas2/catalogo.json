@@ -2,7 +2,7 @@
  "fuente": "Mapas DGA",
  "url": "https://mapas2.mop.gob.cl",
  "cita": "Dirección General de Aguas (DGA), Ministerio de Obras Públicas. Mapas DGA. https://mapas2.mop.gob.cl",
- "fecha_descarga": "2026-11-30",
+ "fecha_descarga": "2026-12-01",
  "variables_diarias": {
   "caudal": {
    "unidad": "m³/s",
