@@ -70,6 +70,19 @@ def gms_a_decimal(texto):
     return -(g + m / 60 + s / 3600), sesenta
 
 
+# Convierte texto a número con redondeo correcto e igual en toda versión de pandas; lo que no es número queda como faltante.
+def a_numero(texto):
+    t = texto.astype(object).where(texto.notna(), "").map(lambda x: str(x).strip())
+    ok = pd.to_numeric(t, errors="coerce").notna().to_numpy()
+    valores = np.full(len(t), np.nan)
+    validos = t.to_numpy(dtype=object)[ok]
+    try:
+        valores[ok] = validos.astype(str).astype("float64")
+    except ValueError:
+        valores[ok] = [float(x) for x in validos]
+    return pd.Series(valores, index=texto.index)
+
+
 # Convierte fechas dd/mm/aaaa o dd-mm-aaaa a fechas de pandas.
 def leer_fechas(serie, formato="%d/%m/%Y"):
     return pd.to_datetime(serie.str.strip(), format=formato, errors="coerce")

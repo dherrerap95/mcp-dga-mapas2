@@ -21,7 +21,7 @@ def leer_diario(nombre, inf):
     t = pd.DataFrame({
         "codigo": obs["codigo"].astype("category"),
         "fecha": comun.leer_fechas(obs[inf["fecha"]]),
-        "valor": pd.to_numeric(obs[inf["valor"]].str.strip(), errors="coerce"),
+        "valor": comun.a_numero(obs[inf["valor"]]),
         "decimales": decimales(obs[inf["valor"]]),
     })
     malas = int(t["fecha"].isna().sum())
@@ -40,7 +40,7 @@ def leer_irregular(nombre, inf):
         "fila": np.arange(len(obs)),
         "fecha_texto": obs[inf["fecha"]].str.strip(),
         "fecha": comun.leer_fechas(obs[inf["fecha"]]),
-        "valor": pd.to_numeric(obs[inf["valor"]].str.strip(), errors="coerce"),
+        "valor": comun.a_numero(obs[inf["valor"]]),
         "unidad": obs["Unidad"].str.strip(),
     })
     if extra:
@@ -59,7 +59,7 @@ def leer_rutinario(nombre, inf):
         "fila": np.arange(len(obs)),
         "fecha": pd.to_datetime(texto, format="%Y-%m-%d", errors="coerce"),
         "hora_texto": obs["Hora"],
-        "valor": pd.to_numeric(obs[inf["valor"]].str.strip(), errors="coerce"),
+        "valor": comun.a_numero(obs[inf["valor"]]),
         "unidad": obs["Unidad"].str.strip(),
     })
     print(f"  {nombre}: {len(t)} filas, {len(meta)} estaciones, fechas ilegibles {int(t['fecha'].isna().sum())}, "
@@ -85,9 +85,9 @@ def leer_calidad(nombre, inf):
             "unidad": b["UNIDAD"],
             "fecha": comun.leer_fechas(b["FECHA MEDICION"], "%d-%m-%Y"),
             "hora_texto": b["HORA MEDICION"],
-            "valor": pd.to_numeric(b["VALOR"], errors="coerce"),
+            "valor": comun.a_numero(b["VALOR"]),
             "calificador": b["CALIDAD"],
-            "profundidad": pd.to_numeric(b["AguProfundidad"], errors="coerce"),
+            "profundidad": comun.a_numero(b["AguProfundidad"]),
         }))
     meta = pd.concat(metas).drop_duplicates("codigo_dv")
     meta["codigo"] = meta["codigo_dv"].str.split("-").str[0]
