@@ -13,14 +13,14 @@
     "test:mcp": "wrangler dev --assets test/muestra --port 8790 --ip 127.0.0.1"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "^5.20261128.1",
+    "@cloudflare/workers-types": "^5.20261203.1",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2",
-    "wrangler": "^4.169.0"
+    "wrangler": "^4.171.0"
   },
   "dependencies": {
     "@modelcontextprotocol/server": "2.4.0",
-    "agents": "0.34.1",
+    "agents": "0.35.0",
     "zod": "^4.6.7"
   },
   "overrides": {
